@@ -1,0 +1,25 @@
+=== previous ===
+PUBLISHED batch 180 {'raw': 1201200, 'rejected': 3600, 'duplicates': 1200, 'accepted': 1196400, 'bytes': 140044159, 'reasons': {'ville': 1200, 'date': 1200, 'montant': 1200}}
+SECONDS 62.21
+=== batch ===
+PUBLISHED batch 180 {'raw': 1201200, 'rejected': 3600, 'duplicates': 1200, 'accepted': 1196400, 'bytes': 140044159, 'reasons': {'ville': 1200, 'date': 1200, 'montant': 1200}}
+SECONDS 69.58
+=== once ===
+PUBLISHED live 12 {'epoch': 0, 'raw': 600, 'rejected': 0, 'accepted': 600, 'duplicates': 0}
+SECONDS 50.08
+=== initialstream ===
+PUBLISHED live 13 {'epoch': 1, 'raw': 840, 'rejected': 0, 'accepted': 840, 'duplicates': 0}
+26/12/27 14:37:39 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 15000 milliseconds, but spent 27672 milliseconds
+PUBLISHED live 14 {'epoch': 2, 'raw': 843, 'rejected': 1, 'accepted': 841, 'duplicates': 1}
+26/12/27 14:37:56 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 15000 milliseconds, but spent 16723 milliseconds
+=== stream ===
+PUBLISHED live 18 {'epoch': 3, 'raw': 851, 'rejected': 1, 'accepted': 849, 'duplicates': 1}
+26/12/27 14:39:57 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 15000 milliseconds, but spent 32746 milliseconds
+PUBLISHED live 20 {'epoch': 4, 'raw': 1083, 'rejected': 1, 'accepted': 1081, 'duplicates': 1}
+26/12/27 14:40:12 WARN ProcessingTimeExecutor: Current batch is falling behind. The trigger interval is 15000 milliseconds, but spent 15767 milliseconds
+OK SHA-256, volume, qualité et 180 groupes [1196400, 81927, 259476436780]
+OK : 180 groupes conformes au millime près, bilan et alertes
+	Under replicated blocks: 0
+	Blocks with corrupt replicas: 0
+	Missing blocks: 0
+Live datanodes (1):

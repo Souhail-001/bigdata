@@ -1,0 +1,71 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoukLive · Paiements</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#122e38;background:#f3f6f5;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}header{background:#103541;color:white}header>div,main{max-width:1180px;margin:auto;padding:22px 32px}.flex,header>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:23px;letter-spacing:-1px}strong span{color:#74ddc9}small,#sub,footer{color:#527078;font-size:13px}header small{color:#b8dfd9}h1{font-size:31px;letter-spacing:-1px;margin:10px 0 4px}p{margin:5px 0 14px}button,select{font:inherit;font-size:14px;cursor:pointer;border:1px solid #cfdbdb;border-radius:7px;padding:9px 15px;color:inherit;background:white}button.active{background:#115e59;color:white;border-color:#115e59}.cards,.panel{display:grid;gap:14px;margin:17px 0}.cards{grid-template-columns:1.4fr repeat(3,1fr)}.panel{grid-template-columns:1.35fr 1fr}article{background:white;border:1px solid #dce5e3;border-radius:12px;padding:19px;min-width:0}article b{display:block;margin-top:7px;font-size:clamp(20px,2vw,29px);letter-spacing:-.8px}.cards article:first-child{background:#115e59;color:white}.cards article:first-child small{color:#d2efe9}h2{font-size:17px;margin:0 0 7px}.bar{height:7px;border-radius:4px;background:#eef3f3;overflow:hidden;margin:6px 0 13px}.bar i{display:block;background:#17837b;height:100%}.row{font-size:13px}.row span:last-child{font-weight:600}#alert{border-left:4px solid #cc592c;background:#fff0e8;padding:13px;color:#943519}#alert:empty{display:none}svg{width:100%;margin-top:12px;display:block}text{font:12px system-ui;fill:#60767b}footer{line-height:1.8;margin-bottom:12px}#status{font-size:13px}#error{color:#ac3b20}#q{margin-bottom:8px}.buttonrow{display:flex;gap:5px;flex-wrap:wrap}select{max-width:200px;height:40px;padding:0 30px 0 12px;appearance:none;font:14px Arial,sans-serif;background:white linear-gradient(45deg,transparent 50%,#185651 50%) right 15px center / 6px 6px no-repeat}#regions{margin-top:16px}
+@media(max-width:850px){.panel{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}main,header>div{padding:15px}.cards article{padding:12px}.cards{gap:7px}button,select{padding:8px}h1{font-size:26px}}@media(max-width:480px){.cards article:first-child{grid-column:span 2}.cards article:last-child{grid-column:span 2}}
+</style>
+<header><div><strong>Souk<span>Live</span></strong><small>Commerce en ligne &nbsp; / &nbsp; Tunisie</small><span id="status"></span></div></header>
+<main>
+<div class="flex"><div><h1>Suivi des paiements</h1><p id="sub">En attente des premières données…</p></div>
+<div class="buttonrow"><button id="batch">Historique</button><button id="live">Flux</button><button id="both">Cumul</button></div></div>
+<div id="error" role="status"></div>
+<section id="content" hidden>
+<div class="flex"><select id="city" aria-label="Ville"><option value="">Toutes les villes</option></select><small id="stamp"></small></div>
+<div class="cards" id="cards"></div><div id="alert" role="status"></div>
+<div class="panel"><article><div class="flex"><h2 id="title"></h2><select id="metric" aria-label="Indicateur"><option value="sales">Ventes (TND)</option><option value="rate">Refus (%)</option><option value="attempts">Tentatives</option></select></div><div id="graph"></div><small id="caption"></small></article>
+<article><h2>Ventes par ville</h2><small>Montant payé en TND · taux de refus</small><div id="regions"></div></article></div>
+<article id="q"></article></section>
+<footer>Transactions simulées · Heures UTC · 1 TND = 1 000 millimes. Le taux de refus porte sur les tentatives valides et uniques.<br>Seuil d’alerte par ville et par minute du flux, à partir de 30 tentatives et de 20 % de refus.</footer>
+</main>
+<script>
+const snapshot = null;
+let data={},mode="batch";
+const $=id=>document.getElementById(id),fmt=(v,d=0)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}),
+ rate=r=>r.attempts?100*r.refused/r.attempts:0;
+function sum(rows){return rows.reduce((a,r)=>({attempts:a.attempts+r.attempts,refused:a.refused+r.refused,sales:a.sales+r.sales}),{attempts:0,refused:0,sales:0})}
+function groups(rows,key){const m=new Map();for(let r of rows){let k=key(r);if(!m.has(k))m.set(k,[]);m.get(k).push(r)}return [...m].map(([k,v])=>({k,...sum(v)}))}
+function graph(rows){
+ const field=$('metric').value;
+ const g=groups(rows,r=>mode==='both'?r.scope:r.bucket);
+ const vals=g.map(r=>field==='sales'?r.sales/1000:field==='rate'?rate(r):r.attempts);
+ const max=Math.max(1,...vals)*1.08,w=455/Math.max(g.length,1);
+ let svg='<svg viewBox="0 0 545 252" role="img" aria-label="Évolution de la sélection">';
+ for(let j=0;j<=4;j++){
+ const y=206-j*46,x=max*j/4;
+ svg+='<path d="M78 '+y+'H540" stroke="#e3ebea"/><text x="71" y="'+(y+4)+'" text-anchor="end">'+(x>=1e6?fmt(x/1e6,2)+' M':x>=1e4?fmt(x/1e3,1)+' k':fmt(x,field==='rate'?1:0))+'</text>'}
+ g.forEach((r,i)=>{const x=82+(i+.5)*w,h=184*vals[i]/max,bw=Math.min(w*.72,100);
+ const label=mode==='both'?(r.k==='batch'?'Historique':'Flux'):mode==='batch'?r.k.slice(8,10)+'/11':r.k.slice(11);
+ svg+='<rect x="'+(x-bw/2)+'" y="'+(206-h)+'" height="'+h+'" width="'+bw+'" rx="2" fill="'+(field==='rate'?'#ca582d':'#15847b')+'"><title>'+label+' · '+fmt(vals[i],field==='sales'?3:field==='rate'?2:0)+'</title></rect>';
+ if(i%Math.ceil(g.length/6)===0)svg+='<text x="'+x+'" y="228" text-anchor="middle">'+label+'</text>'});
+ $('graph').innerHTML=svg+'</svg>';
+}
+function render(){
+ const scopes=mode==='both'?['batch','live']:[mode];
+ for(let x of ['batch','live','both'])$(x).classList.toggle('active',x===mode);
+ $('content').hidden=!scopes.every(x=>data[x]);
+ if($('content').hidden){$('sub').textContent='En attente de la publication dans Cassandra…';return}
+ const all=scopes.flatMap(x=>data[x].rows.map(r=>({...r,scope:x})));
+ const city=$('city').value,rows=all.filter(r=>!city||city===r.city),s=sum(rows);
+ $('sub').textContent=mode==='batch'?'Du 1er au 30 novembre 2026 · par jour':mode==='live'?'Flux · dernière heure observée, par minute':'Novembre 2026 + dernière heure observée du flux';
+ $('stamp').textContent='Publication '+data[scopes.at(-1)].updated.slice(0,19).replace('T',' ')+' UTC';
+ $('cards').innerHTML=[['Ventes (TND)',fmt(s.sales/1000,3)],['Tentatives',fmt(s.attempts)],['Paiements réussis',fmt(s.attempts-s.refused)],['Taux de refus',s.attempts?fmt(rate(s),2)+' %':'—']].map(([a,b])=>'<article><small>'+a+'</small><b>'+b+'</b></article>').join('');
+ const alarms=rows.filter(r=>r.alert).reverse();
+ $('alert').textContent=alarms.length?'Dernière alerte · '+alarms[0].city+' à '+alarms[0].bucket.slice(11)+' UTC · '+alarms[0].refused+' refus sur '+alarms[0].attempts+' ('+fmt(rate(alarms[0]),1)+' %)':'';
+ $('title').textContent=mode==='batch'?'Évolution quotidienne':mode==='live'?'Évolution par minute':'Contribution par source';
+ $('caption').textContent=mode==='both'?'Durées différentes. Le cumul additionne les deux sources.':'Survolez une barre pour lire sa valeur. Seules les périodes observées figurent ici.';
+ graph(rows);
+ const cities=groups(rows,r=>r.city).sort((a,b)=>b.sales-a.sales);
+ $('regions').innerHTML=cities.map(r=>'<div class="flex row"><span>'+r.k+'</span><span>'+fmt(r.sales/1000,3)+' · '+fmt(rate(r),1)+' %</span></div><div class="bar"><i style="width:'+100*r.sales/Math.max(cities[0].sales,1)+'%"></i></div>').join('')||'Aucune donnée';
+ $('q').innerHTML='<h2>Qualité des données · toutes les villes</h2>'+scopes.map(x=>{const q=data[x].quality;return '<p>'+(x==='batch'?'Historique':'Flux depuis le début')+' · '+fmt(q.raw)+' brutes &nbsp;−&nbsp; '+fmt(q.rejected)+' invalide'+(q.rejected===1?'':'s')+' &nbsp;−&nbsp; '+fmt(q.duplicates)+' doublon'+(q.duplicates===1?'':'s')+' &nbsp;=&nbsp; <b style="display:inline;font-size:15px;letter-spacing:0">'+fmt(q.accepted)+' retenues</b></p>'}).join('');
+}
+for(let c of ['Bizerte','Gabes','Medenine','Sfax','Sousse','Tunis'])$('city').add(new Option(c,c));
+for(let x of ['batch','live','both'])$(x).onclick=()=>{mode=x;render()};
+$('city').onchange=$('metric').onchange=render;
+async function refresh(){
+ try{if(snapshot){data=snapshot}else{const res=await fetch('/api',{cache:'no-store'});if(!res.ok)throw Error();data=await res.json()}
+ $('status').textContent=snapshot?'Instantané hors ligne':'Actualisation toutes les 5 s';
+ $('error').textContent='';render()}catch(e){$('error').textContent='Actualisation impossible. Dernier état conservé.'}
+}
+refresh();if(!snapshot)setInterval(refresh,5000);
+</script></html>
